@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeQuest - The Coder's Odyssey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@400;500;700&family=MedievalSharp&family=Orbitron:wght@400;700&family=Cormorant+Garamond:wght@400;700&family=Rajdhani:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
+    <style>
+        /* --- Base Structure & Keyframes --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) var(--primary);
+        }
+
+        body {
+            background-color: var(--bg-dark, #12101a);
+            color: var(--text-light, #e0e0e0);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Changed for scrolling */
+            min-height: 100vh;
+            padding: 1rem;
+            font-family: var(--font-body, 'Inter', sans-serif);
+            transition: background-color 0.5s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            /* Removed fixed height to allow scrolling */
+            margin: auto 0; /* Vertical centering */
+            background-color: var(--primary);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.6), 0 0 25px var(--accent-glow);
+            border: 2px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.5s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px var(--accent-glow); }
+            50% { box-shadow: 0 0 25px var(--accent-glow); }
+        }
+        
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .view { display: none; width: 100%; min-height: 90vh; /* Use min-height */ animation: fadeIn 0.6s ease-out; }
+        .view.active { display: flex; flex-direction: column; }
+
+        /* --- THEME DEFINITIONS --- */
+        /* Applied via JS */
+        
+        /* --- SHARED COMPONENTS --- */
+        h1, h2, h3 { font-family: var(--font-title); text-align: center; color: var(--text-light); text-shadow: 0 0 8px var(--accent-glow); }
+
+        .button {
+            font-family: var(--font-title);
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: 2px solid var(--btn-border);
+            padding: 12px 28px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4), inset 0 -2px 3px var(--btn-inset-shadow, transparent);
+            position: relative;
+            overflow: hidden;
+        }
+        .button:disabled { cursor: not-allowed; filter: grayscale(60%); opacity: 0.5; }
+        .button:before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; background: var(--btn-hover-bg); border-radius: 50%; transform: translate(-50%, -50%); transition: width 0.4s ease, height 0.4s ease; z-index: 0; }
+        .button:not(:disabled):hover:before { width: 250%; height: 250%; }
+        .button span { position: relative; z-index: 1; }
+
+        /* --- WELCOME VIEW --- */
+        #welcome-view { justify-content: center; align-items: center; gap: 1.5rem; padding: 2rem; background: var(--welcome-bg); }
+        #welcome-view h1 { font-size: 4rem; letter-spacing: 2px; }
+        #welcome-view p { font-family: var(--font-fantasy); font-size: 1.5rem; color: var(--text-medium); max-width: 600px; text-align: center; }
+        .setup-controls { display: flex; flex-direction: column; gap: 2rem; align-items: center; background: var(--secondary); padding: 2rem; border-radius: 15px; border: 1px solid var(--border-color); }
+        .control-group { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+        .control-group label { font-family: var(--font-title); font-size: 1.2rem; color: var(--text-medium); }
+        .selector-row { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+        .selector-btn { padding: 10px 20px; font-size: 0.9rem; border: 2px solid var(--btn-border); background: var(--primary); color: var(--text-medium); }
+        .selector-btn.selected { background: var(--btn-bg); transform: scale(1.1); box-shadow: 0 0 15px var(--accent-glow); color: var(--btn-text);}
+        #wizard-name-input { background-color: var(--primary); border: 2px solid var(--border-color); border-radius: 10px; padding: 12px; font-size: 1.2rem; color: var(--text-light); text-align: center; width: 300px; }
+        #wizard-name-input:focus { outline: none; border-color: var(--accent); }
+
+        /* --- MAP VIEW --- */
+        #map-view { padding: 2rem; gap: 1.5rem; background: var(--map-bg); position: relative; }
+        .map-header, .world-map { position: relative; z-index: 1; }
+        .map-header { display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 1rem;}
+        .map-header h2 { font-size: 2.5rem; margin-right: auto; }
+        #wizard-display { font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+        #wizard-name-display { cursor: pointer; }
+        #edit-username-icon { cursor: pointer; font-size: 1rem; }
+        #wizard-name-edit-input { background-color: var(--primary); border: 1px solid var(--accent); border-radius: 5px; color: var(--text-light); font-size: 1.2rem; width: 150px; }
+        .progress-controls { display: flex; gap: 0.5rem; align-items: center; }
+        .progress-controls .button { padding: 8px 16px; font-size: 0.9rem; }
+        .world-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2rem; width: 100%; flex-grow: 1; padding: 1rem; overflow-y: auto; }
+        .map-node { background: var(--secondary); border: 2px solid var(--border-color); border-radius: 15px; padding: 1.5rem 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.3s ease; position: relative; }
+        .map-node:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .map-node.completed { background: var(--accent); color: white; box-shadow: 0 0 20px var(--accent-glow); animation: pulseGlow 2s infinite; }
+        .map-node.locked { background: var(--locked-bg); color: var(--locked-text); cursor: not-allowed; opacity: 0.6; }
+        .node-icon { font-size: 3rem; margin-bottom: 0.5rem; filter: drop-shadow(0 0 5px var(--accent-glow)); }
+        .node-title { font-family: var(--font-title); font-weight: 700; font-size: 1.1rem; }
+
+        /* --- ARENA VIEW --- */
+        #arena-view {
+            display: grid; grid-template-columns: minmax(300px, 1.5fr) 3fr 2fr; grid-template-rows: auto minmax(0, 1fr);
+            height: 100%; gap: 1rem; padding: 1rem; background: var(--arena-bg);
+            grid-template-areas: "header header header" "quest editor cauldron";
+        }
+        .arena-header { grid-area: header; display: flex; justify-content: space-between; align-items: center; }
+        .arena-header h2 { font-size: 2rem; }
+        .back-to-map { font-size: 0.9rem; padding: 8px 16px; }
+        .reset-btn { background: var(--btn-danger-bg); border-color: var(--btn-danger-border); }
+        .reset-btn:before { background: var(--btn-danger-hover-bg); }
+        
+        .panel { background-color: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.5rem; display: flex; flex-direction: column; overflow-y: auto; max-height: 100%; min-height: 0;}
+        .panel-title { font-size: 1.3rem; margin-bottom: 1rem; color: var(--accent); text-align: center; }
+        #quest-panel { grid-area: quest; }
+        #editor-panel { grid-area: editor; padding: 0; position: relative; }
+        #cauldron-panel { grid-area: cauldron; align-items: center; justify-content: space-between; }
+        
+        #editor-lock { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); color: var(--text-light); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; text-align: center; font-family: var(--font-title); font-size: 1.5rem; transition: opacity 0.3s ease; }
+        #editor-lock.hidden { opacity: 0; pointer-events: none; }
+        #code-editor { width: 100%; height: 100%; background: transparent; border: none; color: var(--editor-text); font-family: 'Courier New', Courier, monospace; font-size: 1rem; padding: 1.5rem; resize: none; }
+        #code-editor:focus { outline: none; }
+
+        #visualization-canvas { width: 100%; max-width: 300px; flex-grow: 1; }
+        #oracle-output { background: var(--oracle-bg); border-radius: 5px; padding: 1rem; font-family: monospace; white-space: pre-wrap; transition: all 0.3s; width: 100%; min-height: 80px; }
+        #oracle-output.success { color: var(--success); box-shadow: inset 0 0 10px var(--success); }
+        #oracle-output.error { color: var(--error); box-shadow: inset 0 0 10px var(--error); animation: shakeError 0.4s; }
+
+        .interactive-tutorial-step { animation: popIn 0.4s ease-out; margin-bottom: 1rem; }
+        .tutorial-code-block { background: var(--oracle-bg); padding: 0.8rem; border-radius: 5px; font-family: monospace; margin: 0.5rem 0; border-left: 3px solid var(--accent); }
+        .tutorial-fill-in { display: inline-flex; align-items: center; gap: 5px; background: var(--oracle-bg); padding: 5px 10px; border-radius: 5px; flex-wrap: wrap;}
+        .tutorial-input { background: var(--primary); border: 1px solid var(--border-color); color: var(--text-light); font-family: monospace; padding: 3px 5px; border-radius: 3px; width: 80px; text-align: center; }
+        .tutorial-input:focus { outline: none; border-color: var(--accent); }
+        .tutorial-check-btn { font-size: 0.8rem; padding: 5px 10px; }
+        
+        @media (max-width: 1100px) {
+            #arena-view { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; grid-template-areas: "header header" "quest cauldron" "editor editor"; overflow-y: auto; }
+        }
+        @media (max-width: 768px) {
+            body { align-items: initial; } /* Allow scrolling on mobile */
+            .view { min-height: initial; }
+            #arena-view { grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr; grid-template-areas: "header" "quest" "cauldron" "editor"; overflow-y: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- WELCOME VIEW -->
+        <div id="welcome-view" class="view active">
+            <h1>CodeQuest</h1>
+            <p>Your Odyssey begins. Choose your path, define your reality, and begin the quest.</p>
+            <div class="setup-controls">
+                <div class="control-group">
+                    <label>Choose Your Reality (Theme)</label>
+                    <div id="theme-selector" class="selector-row">
+                        <button class="selector-btn" data-theme="arcane">🔮 Arcane</button>
+                        <button class="selector-btn" data-theme="cyberpunk">📟 Cyberpunk</button>
+                        <button class="selector-btn" data-theme="noir">🕵️ Noir</button>
+                        <button class="selector-btn" data-theme="chef">🍳 Chef</button>
+                        <button class="selector-btn" data-theme="arcade">🕹️ Arcade</button>
+                        <button class="selector-btn" data-theme="ancient">📜 Ancient</button>
+                        <button class="selector-btn" data-theme="cosmic">✨ Cosmic</button>
+                        <button class="selector-btn" data-theme="jungle">🌿 Jungle</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Choose Your Language</label>
+                    <div id="language-selector" class="selector-row">
+                        <button class="selector-btn" data-lang="javascript">JavaScript</button>
+                        <button class="selector-btn" data-lang="python">Python</button>
+                        <button class="selector-btn" data-lang="c">C</button>
+                    </div>
+                </div>
+                 <div class="control-group">
+                    <input type="text" id="wizard-name-input" placeholder="Enter your callsign..." maxlength="20">
+                    <button id="start-quest-btn" class="button"><span>Begin Adventure</span></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAP VIEW -->
+        <div id="map-view" class="view">
+            <div class="map-header">
+                <div id="wizard-display">
+                    User: <span id="wizard-name-display"></span> <span id="edit-username-icon">✏️</span>
+                </div>
+                <h2>World Map</h2>
+                <div class="progress-controls">
+                    <button id="start-over-btn" class="button reset-btn"><span>Start Over</span></button>
+                    <button id="save-progress-btn" class="button"><span>Save</span></button>
+                    <button id="load-progress-btn" class="button"><span>Load</span></button>
+                    <input type="file" id="load-progress-input" accept=".json" style="display: none;">
+                </div>
+            </div>
+            <div class="world-map" id="world-map-container"></div>
+        </div>
+
+        <!-- ARENA VIEW -->
+        <div id="arena-view" class="view">
+            <div class="arena-header">
+                <button id="back-to-map-btn" class="button back-to-map"><span>⭠ Map</span></button>
+                <h2 id="challenge-title">Challenge Title</h2>
+                <button id="cast-spell-btn" class="button" disabled><span>Execute</span></button>
+            </div>
+            <div id="quest-panel" class="panel">
+                <h3 class="panel-title">📜 Quest Log</h3>
+                <p id="quest-story" style="line-height: 1.6;"></p>
+                <hr style="border-color: var(--border-color); margin: 1rem 0;">
+                <h3 class="panel-title">📖 Interactive Handbook</h3>
+                <div id="interactive-tutorial-container" style="font-size: 0.9rem; line-height: 1.5;"></div>
+                <hr style="border-color: var(--border-color); margin: 1rem 0;">
+                <h3 class="panel-title">🎯 Objective</h3>
+                <div id="quest-instructions" style="font-size: 0.9rem; line-height: 1.5;"></div>
+            </div>
+            <div id="editor-panel" class="panel">
+                <div id="editor-lock"><span>Complete the<br>Interactive Handbook<br>to unlock!</span></div>
+                <textarea id="code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" disabled></textarea>
+            </div>
+            <div id="cauldron-panel" class="panel">
+                <h3 class="panel-title">🔮 Visualization Cauldron</h3>
+                <canvas id="visualization-canvas"></canvas>
+                <div id="oracle-output">Output appears here...</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- THEME ENGINE ---
+    const themes = {
+        arcane: {'--bg-dark':'#12101a','--primary':'#1b172a','--secondary':'#2c2545','--accent':'#7a5afc','--accent-glow':'rgba(122,90,252,0.5)','--text-light':'#e0e0e0','--text-medium':'#a0a0c0','--success':'#33ff99','--error':'#ff4d4d','--border-color':'#2c2545','--font-title':"'Cinzel',serif",'--font-body':"'Inter',sans-serif",'--font-fantasy':"'MedievalSharp',cursive",'--btn-bg':'linear-gradient(145deg,#7a5afc,#5d3fdc)','--btn-text':'#ffffff','--btn-border':'rgba(255,255,255,0.2)','--btn-hover-bg':'rgba(255,255,255,0.2)','--btn-danger-bg':'linear-gradient(145deg,#b83d3d,#8e2b2b)','--btn-danger-border':'rgba(255,100,100,0.2)','--btn-danger-hover-bg':'rgba(255,77,77,1)','--panel-bg':'rgba(18,16,26,0.8)','--oracle-bg':'#0c0a12','--locked-bg':'#222','--locked-text':'#555','--welcome-bg':'radial-gradient(circle,#2c2545 0%,#1b172a 70%)','--map-bg':'url("https://www.transparenttextures.com/patterns/dark-matter.png"),#1b172a','--arena-bg':'transparent','--editor-text':'#e0e0e0'},
+        cyberpunk: {'--bg-dark':'#0d0221','--primary':'rgba(10,10,30,0.8)','--secondary':'rgba(20,20,50,0.7)','--accent':'#00f6ff','--accent-glow':'rgba(0,246,255,0.5)','--text-light':'#f0f0f0','--text-medium':'#8a99c9','--success':'#00ff41','--error':'#ff0055','--border-color':'rgba(0,246,255,0.3)','--font-title':"'Orbitron',sans-serif",'--font-body':"'Rajdhani',sans-serif",'--font-fantasy':"'Rajdhani',sans-serif",'--btn-bg':'transparent','--btn-text':'#00f6ff','--btn-border':'#00f6ff','--btn-hover-bg':'rgba(0,246,255,0.2)','--btn-danger-bg':'transparent','--btn-danger-border':'#ff0055','--btn-danger-hover-bg':'rgba(255,0,85,0.3)','--panel-bg':'rgba(10,10,30,0.6)','--oracle-bg':'rgba(0,0,0,0.5)','--locked-bg':'#111','--locked-text':'#444','--welcome-bg':'linear-gradient(45deg,rgba(13,2,33,1) 0%,rgba(81,22,135,1) 100%)','--map-bg':"url('https://www.transparenttextures.com/patterns/hexellence.png'),#0d0221",'--arena-bg':'transparent','--editor-text':'#00ff41'},
+        noir: {'--bg-dark':'#222222','--primary':'#333333','--secondary':'#444444','--accent':'#d4af37','--accent-glow':'rgba(212,175,55,0.4)','--text-light':'#f1f1f1','--text-medium':'#bbbbbb','--success':'#5cb85c','--error':'#d9534f','--border-color':'#555555','--font-title':"'Special Elite',monospace",'--font-body':"'Inter',sans-serif",'--font-fantasy':"'Special Elite',monospace",'--btn-bg':'#f1f1f1','--btn-text':'#222222','--btn-border':'#f1f1f1','--btn-hover-bg':'rgba(0,0,0,0.2)','--btn-danger-bg':'#d9534f','--btn-danger-border':'#d9534f','--btn-danger-hover-bg':'rgba(255,255,255,0.2)','--panel-bg':'rgba(51,51,51,0.8)','--oracle-bg':'#2a2a2a','--locked-bg':'#1a1a1a','--locked-text':'#4a4a4a','--welcome-bg':'#333333','--map-bg':"url('https://www.transparenttextures.com/patterns/subtle-stripes.png'),#333",'--arena-bg':'transparent','--editor-text':'#f1f1f1'},
+        chef: {'--bg-dark':'#f0f0f0','--primary':'#ffffff','--secondary':'#e8e8e8','--accent':'#ff6347','--accent-glow':'rgba(255,99,71,0.5)','--text-light':'#2c3e50','--text-medium':'#7f8c8d','--success':'#27ae60','--error':'#c0392b','--border-color':'#bdc3c7','--font-title':"'Cinzel',serif",'--font-body':"'Inter',sans-serif",'--font-fantasy':"'Inter',sans-serif",'--btn-bg':'#ff6347','--btn-text':'#ffffff','--btn-border':'#ff6347','--btn-hover-bg':'rgba(0,0,0,0.1)','--btn-danger-bg':'#c0392b','--btn-danger-border':'#c0392b','--btn-danger-hover-bg':'rgba(255,255,255,0.2)','--panel-bg':'rgba(255,255,255,0.9)','--oracle-bg':'#ecf0f1','--locked-bg':'#dcdcdc','--locked-text':'#95a5a6','--welcome-bg':'#ffffff','--map-bg':"url('https://www.transparenttextures.com/patterns/checkered-pattern.png'),#fff",'--arena-bg':'transparent','--editor-text':'#2c3e50'},
+        arcade: {'--bg-dark':'#000000','--primary':'#111111','--secondary':'#222222','--accent':'#ff00ff','--accent-glow':'rgba(255,0,255,0.5)','--text-light':'#ffffff','--text-medium':'#aaaaaa','--success':'#00ff00','--error':'#ff0000','--border-color':'#333333','--font-title':"'Orbitron',sans-serif",'--font-body':"'Orbitron',sans-serif",'--font-fantasy':"'Orbitron',sans-serif",'--btn-bg':'#ff00ff','--btn-text':'#ffffff','--btn-border':'#ff00ff','--btn-hover-bg':'rgba(255,255,255,0.2)','--btn-danger-bg':'#ff0000','--btn-danger-border':'#ff0000','--btn-danger-hover-bg':'rgba(255,255,255,0.2)','--panel-bg':'rgba(17,17,17,0.9)','--oracle-bg':'#0a0a0a','--locked-bg':'#050505','--locked-text':'#333333','--welcome-bg':'#111111','--map-bg':"url('https://www.transparenttextures.com/patterns/carbon-fibre.png'),#000",'--arena-bg':'transparent','--editor-text':'#00ff00'},
+        ancient: {'--bg-dark':'#C2B280','--primary':'#F5DEB3','--secondary':'#D2B48C','--accent':'#8B4513','--accent-glow':'rgba(139,69,19,0.4)','--text-light':'#3a2d0d','--text-medium':'#5a4d2d','--success':'#006400','--error':'#8B0000','--border-color':'#8B4513','--font-title':"'Cormorant Garamond',serif",'--font-body':"'Cormorant Garamond',serif",'--font-fantasy':"'MedievalSharp',cursive",'--btn-bg':'#8B4513','--btn-text':'#F5DEB3','--btn-border':'#3a2d0d','--btn-hover-bg':'rgba(0,0,0,0.2)','--panel-bg':'rgba(245,222,179,0.8)','--oracle-bg':'#eaddbf','--locked-bg':'#c9b99a','--locked-text':'#888','--welcome-bg':'#F5DEB3','--map-bg':"url('https://www.transparenttextures.com/patterns/papy.png'),#F5DEB3",'--editor-text':'#3a2d0d'},
+        cosmic: {'--bg-dark':'#000000','--primary':'#0b011f','--secondary':'#1e0a4f','--accent':'#e040fb','--accent-glow':'rgba(224,64,251,0.5)','--text-light':'#ffffff','--text-medium':'#c0c0ff','--success':'#76ff03','--error':'#ff5252','--border-color':'#39217b','--font-title':"'Orbitron',sans-serif",'--font-body':"'Inter',sans-serif",'--font-fantasy':"'Inter',sans-serif",'--btn-bg':'linear-gradient(145deg,#e040fb,#7c4dff)','--btn-text':'#ffffff','--btn-border':'#e040fb','--panel-bg':'rgba(11,1,31,0.7)','--oracle-bg':'rgba(0,0,0,0.5)','--welcome-bg':'radial-gradient(ellipse at bottom,#1b2735 0%,#090a0f 100%)','--map-bg':'radial-gradient(ellipse at bottom,#1b2735 0%,#090a0f 100%)','--editor-text':'#f0f0f0'},
+        jungle: {'--bg-dark':'#1e3e1a','--primary':'#2a5a24','--secondary':'#3e8e3e','--accent':'#ffb300','--accent-glow':'rgba(255,179,0,0.5)','--text-light':'#f0f0f0','--text-medium':'#c0e0c0','--success':'#c6ff00','--error':'#ff6e40','--border-color':'#5a9a54','--font-title':"'Cinzel',serif",'--font-body':"'Inter',sans-serif",'--font-fantasy':"'MedievalSharp',cursive",'--btn-bg':'#ffb300','--btn-text':'#1e3e1a','--btn-border':'#f5f5dc','--panel-bg':'rgba(30,62,26,0.8)','--oracle-bg':'rgba(20,42,16,0.8)','--welcome-bg':'linear-gradient(180deg,#1e3e1a 0%,#3e8e3e 100%)','--map-bg':"url('https://www.transparenttextures.com/patterns/leaves.png'),#2a5a24",'--editor-text':'#f0f0f0'}
+    };
+    const applyTheme = (themeName) => { Object.entries(themes[themeName]).forEach(([key, value]) => document.documentElement.style.setProperty(key, value)); };
+
+    // --- CHALLENGE DATABASE ---
+    const challenges = {
+        javascript: [
+            { 
+                id: 'var_1',
+                themes: {
+                    arcane: { title: 'The Potion of Power', icon: '🧪', story: 'To begin your journey, you must brew a Potion of Power. It needs a precise power level of 100 to be effective.' },
+                    cyberpunk: { title: 'Charge the Power Cell', icon: '🔋', story: 'Your cyberdeck is offline. To boot it up, you must charge its main power cell to exactly 100% capacity.' },
+                    noir: { title: 'The Missing Ledger', icon: '📓', story: 'A key ledger with 100 entries has gone missing. You need to create a placeholder file to track the case.' },
+                    chef: { title: 'Perfecting the Soufflé', icon: '🧁', story: 'A perfect soufflé requires exactly 100 grams of sugar. You must measure it out for the replicator.' },
+                    arcade: { title: 'High Score Entry', icon: '🏆', story: 'You just got the high score! To save it, you must log a value of 100 points to the leaderboard.' },
+                    ancient: { title: 'Measure the Grain', icon: '🌾', story: 'The harvest was plentiful. For the records of the granary, you must measure out exactly 100 bushels of grain.' },
+                    cosmic: { title: 'Calibrate the Star Drive', icon: '🚀', story: 'Your starship\'s drive is misaligned. Calibrate its energy output to a stable 100 units to enable interstellar travel.' },
+                    jungle: { title: 'Collect the Sun-Dew', icon: '💧', story: 'A rare orchid requires exactly 100 drops of Sun-Dew to bloom. You must collect the precise amount for the shaman.' }
+                },
+                tutorial: [ { type: 'text', content: 'In JavaScript, we use <code>let</code> to declare a variable that can hold information, like a number.' }, { type: 'fill-in-the-blank', prompt: '<code>let power = <input class="tutorial-input" data-answer="100">;</code>', answer: '100' } ],
+                instructions: 'Create a function named <code>startPower</code> that returns the number <code>100</code>.', starterCode: 'function startPower() {\n  // Return the required value\n  return 0;\n}',
+                visualization: { type: 'fill', target: 100 },
+                validator: (code) => { try { const func = new Function(code + '; return startPower();'); const power = func(); return { s: power === 100, val: power, msg: `System power set to ${power}.` }; } catch (e) { return { s: false, val: 0, msg: e.message }; } }
+            },
+            { 
+                id: 'loop_1',
+                themes: {
+                    arcane: { title: 'The Echoing Crystal', icon: '💎', story: 'An ancient door is sealed by a crystal. It will only open if you strike it with exactly 5 pulses of magical energy.' },
+                    cyberpunk: { title: 'Breach the Firewall', icon: '🔒', story: 'A corporate firewall is protected by 5 layers of encryption. You must send 5 data packets to overload its defenses.' },
+                    noir: { title: 'Knock on the Speakeasy Door', icon: '🚪', story: 'The informant is behind a locked door. The secret knock is a sequence of exactly 5 knocks.' },
+                    chef: { title: 'Whisk the Eggs', icon: '🥚', story: 'To get the perfect consistency for the meringue, you must whisk the egg whites exactly 5 times.' },
+                    arcade: { title: 'Fire the Laser', icon: '💥', story: 'A wave of aliens is approaching! You must fire your laser cannon 5 times to clear a path.' },
+                    ancient: { title: 'Sound the War Horn', icon: '📯', story: 'To signal the legions, you must sound the great war horn 5 times, its call echoing across the valley.' },
+                    cosmic: { title: 'Signal the Mothership', icon: '📡', story: 'The mothership is waiting for your signal. You must broadcast a 5-pulse ping to confirm your coordinates.' },
+                    jungle: { title: 'Awaken the Golem', icon: '🗿', story: 'A stone golem guards the temple entrance. It will only awaken if you strike the ceremonial drum 5 times.' }
+                },
+                tutorial: [ { type: 'text', content: 'A <code>for</code> loop is perfect for repeating a task a specific number of times.' }, { type: 'fill-in-the-blank', prompt: '<code>for (let i=0; i < <input class="tutorial-input" data-answer="5">; i++) {}</code>', answer: '5' } ],
+                instructions: 'Write a function <code>activateSystem</code> that uses a <code>for</code> loop to run exactly 5 times. The function must return the final count of pulses.', starterCode: 'function activateSystem() {\n  let pulseCount = 0;\n  for (let i = 0; i < 0; i++) {\n    pulseCount++;\n  }\n  return pulseCount;\n}',
+                visualization: { type: 'pulse', target: 5 },
+                validator: (code) => { try { const func = new Function(code + '; return activateSystem();'); const pulses = func(); return { s: pulses === 5, val: pulses, msg: `System activated with ${pulses} pulses.` }; } catch (e) { return { s: false, val: 0, msg: e.message }; } }
+            },
+            {
+                id: 'if_1',
+                themes: {
+                    arcane: { title: 'The Bifrost Bridge', icon: '🌈', story: 'You face the Bifrost. To cross, the guardian requires a rune with a value greater than 50.' },
+                    cyberpunk: { title: 'Access the Mainframe', icon: '💻', story: 'The mainframe requires Level 3 clearance. Your access key\'s value must be greater than 50.' },
+                    noir: { title: 'Check the Alibi', icon: '🕰️', story: 'The suspect has an alibi. If the time of the crime is greater than 50 minutes past the hour, they\'re in the clear.' },
+                    chef: { title: 'Check the Oven Temp', icon: '🌡️', story: 'The bread must bake at a temperature greater than 50 degrees Celsius. Check if the oven is hot enough.' },
+                    arcade: { title: 'Bonus Level', icon: '🌟', story: 'You can access the bonus level if your score is greater than 50. Do you qualify?' },
+                    ancient: { title: 'Enter the Coliseum', icon: '🏛️', story: 'To enter the gladiator\'s pit, your seal must show a rank greater than 50.' },
+                    cosmic: { title: 'Engage Warp Drive', icon: '✨', story: 'To engage the warp drive, the ship\'s energy levels must be greater than 50.' },
+                    jungle: { title: 'Cross the Chasm', icon: '🌉', story: 'A rickety rope bridge can only support a weight greater than 50. You must test it.' }
+                },
+                tutorial: [ { type: 'text', content: 'An <code>if</code> statement checks if a condition is true.' }, { type: 'fill-in-the-blank', prompt: '<code>if (password > <input class="tutorial-input" data-answer="50">) {}</code>', answer: '50' } ],
+                instructions: 'Complete <code>checkAccess</code>. If <code>level</code> is greater than 50, return <code>"Granted"</code>. Otherwise, return <code>"Denied"</code>.', starterCode: 'function checkAccess(level) {\n  if (level > 0) {\n    return "Granted";\n  } else {\n    return "Denied";\n  }\n}',
+                visualization: { type: 'gate' },
+                validator: (code) => { try { const func = new Function(code + '; return checkAccess;'); const check = func(); const r1 = check(75), r2 = check(25); const success = r1 === "Granted" && r2 === "Denied"; return { s: success, val: success ? 1 : 0, msg: success ? "Access Granted!" : "Access Denied." }; } catch (e) { return { s: false, val: 0, msg: e.message }; } }
+            },
+            { 
+                id: 'array_1',
+                themes: {
+                    arcane: { title: 'Alchemist\'s Satchel', icon: '🎒', story: 'An alchemist needs three gems: a \'ruby\', a \'sapphire\', and an \'emerald\'. Create a satchel (an array) to hold them.' },
+                    cyberpunk: { title: 'Loadout Crate', icon: '🧰', story: 'A netrunner needs their gear: a \'deck\', a \'cybereye\', and a \'monowire\'. Pack their crate (an array).' },
+                    noir: { title: 'Evidence Bag', icon: '💼', story: 'You\'ve collected three key pieces of evidence: a \'letter\', a \'key\', and a \'glove\'. Bag them (in an array).' },
+                    chef: { title: 'Mise en Place', icon: '🥣', story: 'A chef must prepare their ingredients: \'flour\', \'sugar\', and \'eggs\'. Arrange them in order (in an array).' },
+                    arcade: { title: 'Collect Power-ups', icon: '⚡', story: 'You\'ve found three power-ups on this level: a \'star\', a \'heart\', and a \'coin\'. Collect them (in an array).' },
+                    ancient: { title: 'Supply Caravan', icon: '🏺', story: 'A caravan to the front lines must carry \'grain\', \'water\', and \'arrows\'. Prepare the manifest (an array).' },
+                    cosmic: { title: 'Probe Launcher', icon: '🛰️', story: 'A deep space probe requires three modules: \'scanner\', \'thruster\', and \'transmitter\'. Load the launch bay (an array).' },
+                    jungle: { title: 'Gatherer\'s Basket', icon: '🧺', story: 'For the ritual, you need to gather three sacred herbs: \'sunpetal\', \'moonbloom\', and \'rootbark\'. Fill your basket (an array).' }
+                },
+                tutorial: [ { type: 'text', content: 'An array is a list of items inside <code>[]</code>, separated by commas.' }, { type: 'fill-in-the-blank', prompt: '<code>let items = [<input class="tutorial-input" data-answer="\'ruby\'">, ...];</code>', answer: '\'ruby\'' } ],
+                instructions: 'Create a function <code>packItems</code> that returns an array with three specific strings, based on your theme.', 
+                starterCode: 'function packItems() {\n  // Return the array of items\n  return [];\n}',
+                visualization: { type: 'inventory', target: 3 },
+                validator: (code, theme) => { 
+                    const items = { arcane: ["ruby", "sapphire", "emerald"], cyberpunk: ["deck", "cybereye", "monowire"], noir: ["letter", "key", "glove"], chef: ["flour", "sugar", "eggs"], arcade: ["star", "heart", "coin"], ancient: ["grain", "water", "arrows"], cosmic: ["scanner", "thruster", "transmitter"], jungle: ["sunpetal", "moonbloom", "rootbark"]};
+                    const targetItems = items[theme];
+                    try { const func = new Function(code + '; return packItems();'); const userItems = func(); const success = Array.isArray(userItems) && userItems.length === 3 && userItems[0] === targetItems[0] && userItems[1] === targetItems[1] && userItems[2] === targetItems[2]; return { s: success, val: userItems.length, msg: success ? 'Contents are correct!' : `Crate contains ${userItems.length} incorrect items.` }; } catch(e) { return { s: false, val: 0, msg: e.message}; } }
+            }
+        ],
+        python: [
+             { 
+                id: 'var_1',
+                themes: {
+                    arcane: { title: 'The Serpent\'s Offering', icon: '🐍', story: 'A wise serpent demands an offering. To show your worth, you must present it with exactly 42 golden coins.' },
+                    cyberpunk: { title: 'Set ICE Strength', icon: '❄️', story: 'To protect the server, you must set the Intrusion Countermeasures Electronics (ICE) strength to exactly 42.' },
+                    noir: { title: 'Case File 42', icon: '📁', story: 'The most important case in the precinct is Case #42. You must open the correct file.' },
+                    chef: { title: 'Secret Ingredient #42', icon: '🌶️', story: 'The secret recipe calls for exactly 42 grams of a secret spice. Measure it out.' },
+                    arcade: { title: 'Level 42', icon: '👾', story: 'The final boss is on Level 42. You must input the correct level number to face it.' },
+                    ancient: { title: 'Count the Phalanx', icon: '🛡️', story: 'A centurion must report the number of soldiers in his phalanx. The exact count is 42.' },
+                    cosmic: { title: 'Answer to Everything', icon: '🌌', story: 'A supercomputer has calculated the answer to life, the universe, and everything. The answer is 42.' },
+                    jungle: { title: 'Count the Fireflies', icon: '✨', story: 'A magical clearing is illuminated by a swarm of fireflies. You must count them all. There are exactly 42.' }
+                },
+                tutorial: [{ type: 'text', content: 'In Python, create a variable by naming it and assigning a value with <code>=</code>.' }, { type: 'fill-in-the-blank', prompt: '<code>value = <input class="tutorial-input" data-answer="42"></code>', answer: '42' }],
+                instructions: 'Inside <code>get_value</code>, create a variable and set its value to 42. Then, return that variable.', starterCode: 'def get_value():\n  # Create your value\n  result = 0\n  return result',
+                visualization: { type: 'fill', target: 50, valueTarget: 42 },
+                validator: (code) => { const match = /return\s*(\w+)/.exec(code); const varMatch = new RegExp(`${match ? match[1] : ''}\\s*=\\s*(\\d+)`).exec(code); const val = varMatch ? parseInt(varMatch[1]) : 0; return { s: val === 42, val, msg: `Value set to ${val}.`}; }
+            },
+            {
+                id: 'loop_1',
+                themes: {
+                    arcane: { title: 'Jungle Drums', icon: '🥁', story: 'To summon a jungle spirit, you must beat a drum exactly 4 times in a row.' },
+                    cyberpunk: { title: 'System Ping', icon: '📶', story: 'To check network latency, you must ping the main server exactly 4 times.' },
+                    noir: { title: 'Interrogate the Witness', icon: '🗣️', story: 'To get a confession, you must ask the witness the same question exactly 4 times.' },
+                    chef: { title: 'Knead the Dough', icon: '🍞', story: 'To make the perfect bread, you must knead the dough exactly 4 times.' },
+                    arcade: { title: 'Jump the Gap', icon: '🏃', story: 'To clear the series of gaps, your character must jump 4 times in a row.' },
+                    ancient: { title: 'Strike the Anvil', icon: '🔨', story: 'To forge a perfect sword, a blacksmith must strike the anvil exactly 4 times.' },
+                    cosmic: { title: 'Ignite the Thrusters', icon: '🔥', story: 'For a stable launch, you must ignite the rocket thrusters in a sequence of 4 bursts.' },
+                    jungle: { title: 'Call the Monkeys', icon: '🐒', story: 'To get the attention of the tree-top monkeys, you must clap your hands 4 times.' }
+                },
+                tutorial: [{ type: 'text', content: 'Use <code>for i in range(N):</code> to loop N times in Python.' }, { type: 'fill-in-the-blank', prompt: '<code>for i in range(<input class="tutorial-input" data-answer="4">):</code>', answer: '4' }],
+                instructions: 'The function <code>perform_action</code> should return the number of times the action was performed. Use a loop to make it return 4.', starterCode: 'def perform_action():\n  count = 0\n  for i in range(0):\n    count += 1\n  return count',
+                visualization: { type: 'pulse', target: 4 },
+                validator: (code) => { const match = /range\s*\((\d+)\)/.exec(code); const val = match ? parseInt(match[1]) : 0; return { s: val === 4, val, msg: `Action performed ${val} times.`}; }
+            },
+             {
+                id: 'if_1',
+                themes: {
+                    arcane: { title: 'The Two Caves', icon: '⛰️', story: 'You stand before two caves. The left cave is \'dark\' and the right cave is \'bright\'. A true adventurer chooses the bright cave.' },
+                    cyberpunk: { title: 'Red Pill, Blue Pill', icon: '💊', story: 'You are offered two data chips: \'red\' and \'blue\'. To see the truth, you must choose the red pill.' },
+                    noir: { title: 'The Two Suspects', icon: '👥', story: 'There are two suspects: \'innocent\' and \'guilty\'. Your job is to identify the guilty one.' },
+                    chef: { title: 'Sweet or Salty', icon: '🤔', story: 'The dish is missing a final touch. Is it \'sweet\' or \'salty\'? The recipe calls for sweet.' },
+                    arcade: { title: 'Left or Right?', icon: '↔️', story: 'A fork in the path! The treasure is to the \'right\'. Which way do you go?' },
+                    ancient: { title: 'The Emperor\'s Thumb', icon: '👍', story: 'In the arena, the Emperor signals \'up\' or \'down\'. An \'up\' signal means life.' },
+                    cosmic: { title: 'The Black Hole', icon: '⚫', story: 'Your ship faces a choice: \'engage\' the black hole\'s gravity well or \'avoid\' it. The wise choice is to avoid.' },
+                    jungle: { title: 'The Venomous Frog', icon: '🐸', story: 'You see two frogs: one is \'red\' and one is \'green\'. You know the red frog is deadly. Choose the green one.' }
+                },
+                tutorial: [{ type: 'text', content: 'Python\'s <code>if/else</code> statement makes decisions. Use <code>==</code> for comparison.' }, { type: 'fill-in-the-blank', prompt: '<code>if choice == <input class="tutorial-input" data-answer="\"bright\"">:', answer: '\"bright\"' }],
+                instructions: 'Complete <code>make_choice</code>. If <code>choice</code> is "bright", return "Success". Otherwise, return "Failure".', starterCode: 'def make_choice(choice):\n  if choice == "dark":\n    return "Success"\n  else:\n    return "Failure"',
+                visualization: { type: 'gate' },
+                validator: (code) => { const success = code.includes('if choice == "bright":') && code.includes('return "Success"'); return { s: success, val: success ? 1 : 0, msg: success ? 'You chose wisely.' : 'A fatal error.'}; }
+            }
+        ],
+        c: [
+            {
+                id: 'var_1',
+                themes: {
+                    arcane: { title: 'Golem Power Core', icon: '⚙️', story: 'A dormant golem requires a power core. To activate it, the core must be charged to a precise energy level of 80.' },
+                    cyberpunk: { title: 'Set Railgun Charge', icon: '💥', story: 'To fire the orbital railgun, its capacitors must be charged to exactly 80 gigawatts.' },
+                    noir: { title: 'The Informant\'s Payment', icon: '💵', story: 'The informant demands a payment of exactly 80 credits for the information. No more, no less.' },
+                    chef: { title: 'Boiling Point', icon: '🔥', story: 'The molecular soup must be heated to exactly 80 degrees for the reaction to occur.' },
+                    arcade: { title: 'Max Ammo', icon: '弾', story: 'You found an ammo pack! It gives you the maximum of 80 bullets for your blaster.' },
+                    ancient: { title: 'Reinforce the Gate', icon: '🚪', story: 'The city gate\'s strength must be set to 80 to withstand the battering ram.' },
+                    cosmic: { title: 'Shield Harmonics', icon: '💫', story: 'Your ship\'s shields must be harmonized to frequency 80 to deflect incoming asteroids.' },
+                    jungle: { title: 'Tree of Life', icon: '🌳', story: 'The Tree of Life has 80 rings, signifying its age. You must correctly report this number.' }
+                },
+                tutorial: [{ type: 'text', content: 'In C, declare a variable\'s type (like <code>int</code>) and end statements with <code>;</code>.' }, { type: 'fill-in-the-blank', prompt: '<code>return <input class="tutorial-input" data-answer="80">;</code>', answer: '80' }],
+                instructions: 'Make the function <code>get_value</code> return the integer 80.', starterCode: 'int get_value() {\n  return 0;\n}',
+                visualization: { type: 'fill', target: 100, valueTarget: 80 },
+                validator: (code) => { const match = /return\s*(\d+);/.exec(code); const val = match ? parseInt(match[1]) : 0; return { s: val === 80, val, msg: `Value set to ${val}.`}; }
+            },
+            {
+                id: 'if_1',
+                themes: {
+                    arcane: { title: 'The Oracle\'s Test', icon: '🏛️', story: 'An ancient Oracle asks: is a given number even? Answer correctly to receive a prophecy.' },
+                    cyberpunk: { title: 'Binary Checksum', icon: '🤖', story: 'A security bot checks data packets. It only accepts packets with an even checksum. Does the packet pass?' },
+                    noir: { title: 'The Two-Way Street', icon: '↔️', story: 'A getaway car can only use an even-numbered street. Can it use this street?' },
+                    chef: { title: 'Serving the Guests', icon: '🍽️', story: 'You can only serve a dish if you have an even number of plates. Do you have enough?' },
+                    arcade: { title: 'Player 2 Has Joined', icon: '🎮', story: 'Two-player mode can only start if the number of players is even. Is it time for co-op?' },
+                    ancient: { title: 'Splitting the Legion', icon: '➗', story: 'A centurion must split his legion into two equal groups. Is this possible with the given number of soldiers?' },
+                    cosmic: { title: 'Pairing the Stars', icon: '✨', story: 'To navigate, you must pair stars into constellations. Can you form pairs with the given number of stars?' },
+                    jungle: { title: 'Sharing the Coconuts', icon: '🥥', story: 'You must share coconuts between yourself and a monkey. Is the number of coconuts even, ensuring a fair share?' }
+                },
+                tutorial: [{ type: 'text', content: 'The modulo operator <code>%</code> gives the remainder. A number is even if <code>number % 2</code> is 0.' }, { type: 'fill-in-the-blank', prompt: '<code>if (number % 2 == <input class="tutorial-input" data-answer="0">)</code>', answer: '0' }],
+                instructions: 'If <code>number</code> is even, return 1 (true). Otherwise, return 0 (false).', starterCode: 'int check_condition(int number) {\n  if (number % 2 == 1) {\n    return 1;\n  } else {\n    return 0;\n  }\n}',
+                visualization: { type: 'gate' },
+                validator: (code) => { const success = code.includes('% 2 == 0') && code.includes('return 1') && code.includes('return 0'); return { s: success, val: success ? 1 : 0, msg: success ? 'The logic is sound.' : 'The logic is flawed.' }; }
+            },
+            {
+                id: 'loop_1',
+                themes: {
+                    arcane: { title: 'Forging the Sword', icon: '⚔️', story: 'To forge a legendary sword, the blacksmith must strike the hot metal on the anvil exactly 7 times.' },
+                    cyberpunk: { title: 'Slicing the ICE', icon: '🔪', story: 'To get through corporate ICE, you must run your slicer program exactly 7 times against its layers.' },
+                    noir: { title: 'Stakeout', icon: '🚬', story: 'The detective waits on a stakeout. To pass the time, he checks his watch exactly 7 times.' },
+                    chef: { title: 'Tenderize the Steak', icon: '🥩', story: 'To make the steak perfectly tender, the chef must strike it with the mallet exactly 7 times.' },
+                    arcade: { title: 'Final Boss Combo', icon: 'COMBO', story: 'To defeat the final boss, you must land a special attack combo that hits exactly 7 times.' },
+                    ancient: { title: 'Building the Wall', icon: '🧱', story: 'To build one section of the great wall, a worker must lay exactly 7 stones.' },
+                    cosmic: { title: 'Charging the Laser', icon: '⚡', story: 'The main laser cannon requires a 7-stage charging sequence to fire.' },
+                    jungle: { title: 'Climbing the Vine', icon: '🌿', story: 'To reach the top of the giant vine, you must pull yourself up exactly 7 times.' }
+                },
+                tutorial: [{ type: 'text', content: 'A <code>for</code> loop in C has initialization, condition, and increment parts.' }, { type: 'fill-in-the-blank', prompt: '<code>for (int i=0; i < <input class="tutorial-input" data-answer="7">; i++)</code>', answer: '7' }],
+                instructions: 'Complete <code>perform_action</code>. Use a loop to simulate 7 actions and return the final count.', starterCode: 'int perform_action() {\n  int count = 0;\n  for (int i = 0; i < 0; i++) {\n    count++;\n  }\n  return count;\n}',
+                visualization: { type: 'pulse', target: 7 },
+                validator: (code) => { const match = /i\s*<\s*(\d+)/.exec(code); const returnMatch = /return\s*count;/.exec(code); const val = match ? parseInt(match[1]) : 0; const success = val === 7 && !!returnMatch; return { s: success, val: success ? val : 0, msg: `Action was performed ${val} times.`}; }
+            }
+        ]
+    };
+
+    // --- DOM ELEMENTS & STATE ---
+    const dom = {
+        views: { welcome: document.getElementById('welcome-view'), map: document.getElementById('map-view'), arena: document.getElementById('arena-view') },
+        wizardNameInput: document.getElementById('wizard-name-input'), startQuestBtn: document.getElementById('start-quest-btn'),
+        wizardNameDisplay: document.getElementById('wizard-name-display'),
+        editUsernameIcon: document.getElementById('edit-username-icon'),
+        wizardDisplay: document.getElementById('wizard-display'),
+        worldMapContainer: document.getElementById('world-map-container'),
+        backToMapBtn: document.getElementById('back-to-map-btn'), 
+        startOverBtn: document.getElementById('start-over-btn'),
+        challengeTitle: document.getElementById('challenge-title'), questStory: document.getElementById('quest-story'),
+        tutorialContainer: document.getElementById('interactive-tutorial-container'), questInstructions: document.getElementById('quest-instructions'),
+        codeEditor: document.getElementById('code-editor'), editorLock: document.getElementById('editor-lock'),
+        oracleOutput: document.getElementById('oracle-output'), castSpellBtn: document.getElementById('cast-spell-btn'),
+        themeSelector: document.getElementById('theme-selector'), languageSelector: document.getElementById('language-selector'),
+        vizCanvas: document.getElementById('visualization-canvas'),
+        saveProgressBtn: document.getElementById('save-progress-btn'),
+        loadProgressBtn: document.getElementById('load-progress-btn'),
+        loadProgressInput: document.getElementById('load-progress-input'),
+    };
+    let state = { player: { name: '', completedChallenges: [] }, currentChallengeId: null, currentLanguage: 'javascript', currentTheme: 'arcane', tutorialStep: 0 };
+    const vizCtx = dom.vizCanvas.getContext('2d');
+    
+    // --- CORE LOGIC ---
+    const saveState = () => localStorage.setItem('codeQuestState', JSON.stringify(state));
+    const loadState = () => { const s = localStorage.getItem('codeQuestState'); if(s){ state = JSON.parse(s); return true; } return false; };
+    const showView = (v) => { Object.values(dom.views).forEach(i => i.classList.remove('active')); dom.views[v].classList.add('active'); };
+
+    const renderMap = () => {
+        const currentChallenges = challenges[state.currentLanguage] || [];
+        dom.worldMapContainer.innerHTML = '';
+        renderUsername();
+        let lastCompletedIndex = -1;
+        currentChallenges.forEach((c, i) => { if (state.player.completedChallenges.includes(c.id)) lastCompletedIndex = i; });
+
+        currentChallenges.forEach((challenge, index) => {
+            const node = document.createElement('div');
+            const themeContent = challenge.themes[state.currentTheme];
+            node.classList.add('map-node');
+            const isCompleted = state.player.completedChallenges.includes(challenge.id);
+            const isUnlocked = index <= lastCompletedIndex + 1;
+            node.classList.add(isCompleted ? 'completed' : isUnlocked ? 'unlocked' : 'locked');
+            node.innerHTML = `<div class="node-icon">${isUnlocked ? themeContent.icon : '🔒'}</div><div class="node-title">${themeContent.title}</div>`;
+            if (isUnlocked) node.onclick = () => startChallenge(challenge.id);
+            dom.worldMapContainer.appendChild(node);
+        });
+    };
+
+    const startChallenge = (id) => {
+        state.currentChallengeId = id;
+        state.tutorialStep = 0;
+        const challenge = challenges[state.currentLanguage].find(c => c.id === id);
+        const themeContent = challenge.themes[state.currentTheme];
+        dom.challengeTitle.textContent = themeContent.title;
+        dom.questStory.textContent = themeContent.story;
+        dom.questInstructions.innerHTML = challenge.instructions.replace(/`(.*?)`/g, '<code>$1</code>');
+        dom.codeEditor.value = challenge.starterCode;
+        dom.oracleOutput.textContent = 'Awaiting execution...';
+        dom.oracleOutput.className = '';
+        renderInteractiveTutorial();
+        lockEditor();
+        renderVisualization({ val: 0, s: null }); // Initial render
+        showView('arena');
+    };
+
+    const renderInteractiveTutorial = () => {
+        const challenge = challenges[state.currentLanguage].find(c => c.id === state.currentChallengeId);
+        dom.tutorialContainer.innerHTML = '';
+        const step = challenge.tutorial[state.tutorialStep];
+        if (!step) { unlockEditor(); return; }
+
+        const stepDiv = document.createElement('div');
+        stepDiv.className = 'interactive-tutorial-step';
+        if (step.type === 'text') {
+            stepDiv.innerHTML = `<p>${step.content}</p>`;
+            dom.tutorialContainer.appendChild(stepDiv);
+            setTimeout(() => { state.tutorialStep++; renderInteractiveTutorial(); }, 1500);
+        } else if (step.type === 'fill-in-the-blank') {
+            stepDiv.innerHTML = `<p class="tutorial-fill-in">${step.prompt} <button class="button tutorial-check-btn"><span>Check</span></button></p>`;
+            dom.tutorialContainer.appendChild(stepDiv);
+            const input = stepDiv.querySelector('.tutorial-input');
+            const checkBtn = stepDiv.querySelector('.tutorial-check-btn');
+            input.focus();
+            input.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkBtn.click(); });
+            checkBtn.addEventListener('click', () => {
+                if (input.value.trim().toLowerCase() === step.answer.toLowerCase()) {
+                    input.style.borderColor = 'var(--success)'; input.disabled = true; checkBtn.disabled = true; state.tutorialStep++;
+                    setTimeout(renderInteractiveTutorial, 500);
+                } else {
+                    input.style.borderColor = 'var(--error)'; input.classList.add('shakeError');
+                    setTimeout(() => input.classList.remove('shakeError'), 400);
+                }
+            });
+        }
+    };
+
+    const lockEditor = () => { dom.editorLock.classList.remove('hidden'); dom.codeEditor.disabled = true; dom.castSpellBtn.disabled = true; };
+    const unlockEditor = () => {
+        dom.editorLock.classList.add('hidden'); dom.codeEditor.disabled = false; dom.castSpellBtn.disabled = false;
+        dom.tutorialContainer.innerHTML = '<p style="color: var(--success);">✔ Handbook complete! The main quest is now unlocked.</p>';
+    };
+
+    const handleSpellCast = () => {
+        const challenge = challenges[state.currentLanguage].find(c => c.id === state.currentChallengeId);
+        const result = challenge.validator(dom.codeEditor.value, state.currentTheme);
+        dom.oracleOutput.textContent = result.msg;
+        dom.oracleOutput.classList.toggle('success', result.s);
+        dom.oracleOutput.classList.toggle('error', !result.s);
+        renderVisualization(result);
+
+        if (result.s) {
+            if (!state.player.completedChallenges.includes(challenge.id)) {
+                state.player.completedChallenges.push(challenge.id);
+                saveState();
+            }
+            dom.castSpellBtn.disabled = true;
+            setTimeout(() => { renderMap(); showView('map'); }, 2000);
+        }
+    };
+    
+    const handleStartOver = () => {
+        if (confirm('Are you sure you want to start over? This will clear your current progress.')) {
+            localStorage.removeItem('codeQuestState');
+            state = { player: { name: '', completedChallenges: [] }, currentChallengeId: null, currentLanguage: 'javascript', currentTheme: 'arcane', tutorialStep: 0 };
+            dom.wizardNameInput.value = '';
+            showView('welcome');
+        }
+    };
+
+    const handleSaveProgress = () => {
+        try {
+            const stateString = JSON.stringify(state, null, 2);
+            const blob = new Blob([stateString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `codequest_save_${state.player.name.replace(/\s+/g, '_') || 'adventurer'}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Failed to save progress:", error);
+            alert("Could not save progress file.");
+        }
+    };
+
+    const handleLoadProgress = () => {
+        dom.loadProgressInput.click();
+    };
+
+    const processLoadedFile = (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const loadedState = JSON.parse(e.target.result);
+                // Basic validation
+                if (loadedState && loadedState.player && loadedState.player.completedChallenges) {
+                    state = loadedState;
+                    saveState(); // Save the newly loaded state to localStorage
+                    applyTheme(state.currentTheme);
+                    renderMap();
+                    showView('map');
+                    alert('Progress loaded successfully!');
+                } else {
+                    throw new Error('Invalid save file format.');
+                }
+            } catch (error) {
+                console.error("Failed to load progress:", error);
+                alert("Could not load progress file. It might be corrupted or in the wrong format.");
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = ''; 
+    };
+    
+    const renderUsername = () => {
+        dom.wizardDisplay.innerHTML = `User: <span id="wizard-name-display">${state.player.name}</span> <span id="edit-username-icon">✏️</span>`;
+        document.getElementById('edit-username-icon').addEventListener('click', handleEditUsername);
+    };
+
+    const handleEditUsername = () => {
+        const currentName = state.player.name;
+        dom.wizardDisplay.innerHTML = `User: <input type="text" id="wizard-name-edit-input" value="${currentName}" maxlength="20">`;
+        const input = document.getElementById('wizard-name-edit-input');
+        input.focus();
+        input.select();
+
+        const saveUsername = () => {
+            const newName = input.value.trim();
+            if (newName && newName !== currentName) {
+                state.player.name = newName;
+                saveState();
+            }
+            renderUsername();
+        };
+
+        input.addEventListener('blur', saveUsername);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                input.blur();
+            } else if (e.key === 'Escape') {
+                input.value = currentName;
+                input.blur();
+            }
+        });
+    };
+
+
+    // --- VISUALIZATION RENDERER ---
+    let animationFrameId;
+    const renderVisualization = (result) => {
+        cancelAnimationFrame(animationFrameId);
+        const challenge = challenges[state.currentLanguage].find(c => c.id === state.currentChallengeId);
+        if (!challenge) return;
+        const viz = challenge.visualization;
+        const w = dom.vizCanvas.width = dom.vizCanvas.clientWidth;
+        const h = dom.vizCanvas.height = dom.vizCanvas.clientHeight;
+        const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+        const successColor = getComputedStyle(document.documentElement).getPropertyValue('--success');
+        const errorColor = getComputedStyle(document.documentElement).getPropertyValue('--error');
+        const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-medium');
+
+        const drawColor = result.s ? successColor : (result.s === false ? errorColor : accentColor);
+
+        if (viz.type === 'pulse') {
+            let pulse = 0;
+            const draw = () => {
+                vizCtx.clearRect(0, 0, w, h);
+                const a = (pulse % 60) / 60;
+                const r = h * 0.2 + h * 0.05 * Math.sin(a * Math.PI);
+                vizCtx.fillStyle = accentColor;
+                vizCtx.beginPath(); vizCtx.arc(w / 2, h / 2, r, 0, 2 * Math.PI); vizCtx.fill();
+                
+                vizCtx.fillStyle = drawColor;
+                vizCtx.globalAlpha = 1 - a;
+                vizCtx.beginPath(); vizCtx.arc(w / 2, h / 2, r + h * 0.1 * a, 0, 2 * Math.PI); vizCtx.fill();
+                vizCtx.globalAlpha = 1;
+
+                pulse++;
+                if (pulse / 60 < result.val) animationFrameId = requestAnimationFrame(draw);
+            };
+            draw();
+        } else if (viz.type === 'fill') {
+            let currentFill = 0;
+            const valueTarget = viz.valueTarget || viz.target;
+            const targetFill = (result.val / valueTarget) * (h * 0.8);
+
+            const draw = () => {
+                vizCtx.clearRect(0, 0, w, h);
+                const bottleW = w * 0.4, bottleH = h * 0.8;
+                const bottleX = (w - bottleW) / 2, bottleY = (h - bottleH) / 2;
+                vizCtx.strokeStyle = textColor;
+                vizCtx.lineWidth = 4;
+                vizCtx.beginPath(); vizCtx.moveTo(bottleX, bottleY + bottleH); vizCtx.lineTo(bottleX, bottleY + bottleW/2); vizCtx.arc(bottleX + bottleW/2, bottleY + bottleW/2, bottleW/2, Math.PI, 0); vizCtx.lineTo(bottleX + bottleW, bottleY + bottleH); vizCtx.closePath(); vizCtx.stroke();
+                
+                if (currentFill < targetFill) currentFill = Math.min(targetFill, currentFill + 2);
+                if (currentFill > targetFill) currentFill = Math.max(targetFill, currentFill - 2);
+                
+                vizCtx.fillStyle = drawColor;
+                vizCtx.fillRect(bottleX + 2, bottleY + bottleH - currentFill, bottleW - 4, currentFill);
+                if (Math.abs(currentFill - targetFill) > 1) animationFrameId = requestAnimationFrame(draw);
+            };
+            draw();
+        } else if (viz.type === 'gate') {
+            const gateOpen = result.val === 1;
+            vizCtx.clearRect(0,0,w,h);
+            const gateW = w * 0.6, gateH = h * 0.7;
+            const gateX = (w - gateW) / 2, gateY = (h - gateH) / 2;
+            vizCtx.strokeStyle = textColor;
+            vizCtx.lineWidth = 6;
+            // Frame
+            vizCtx.strokeRect(gateX, gateY, gateW, gateH);
+            
+            // Doors
+            const doorW = gateW / 2;
+            const openOffset = gateOpen ? doorW * 0.6 : 0;
+            vizCtx.fillStyle = accentColor;
+            // Left Door
+            vizCtx.fillRect(gateX - openOffset, gateY, doorW, gateH);
+            vizCtx.strokeRect(gateX - openOffset, gateY, doorW, gateH);
+            // Right Door
+            vizCtx.fillRect(gateX + doorW + openOffset, gateY, doorW, gateH);
+            vizCtx.strokeRect(gateX + doorW + openOffset, gateY, doorW, gateH);
+        } else if (viz.type === 'inventory') {
+            vizCtx.clearRect(0,0,w,h);
+            const slots = 3;
+            const slotW = w * 0.25, slotH = slotW;
+            const totalW = slots * slotW + (slots - 1) * 10;
+            const startX = (w - totalW) / 2;
+            const startY = (h - slotH) / 2;
+
+            for (let i = 0; i < slots; i++) {
+                vizCtx.strokeStyle = textColor;
+                vizCtx.lineWidth = 4;
+                vizCtx.strokeRect(startX + i * (slotW + 10), startY, slotW, slotH);
+
+                if (i < result.val) {
+                    vizCtx.fillStyle = drawColor;
+                    vizCtx.font = `${slotW * 0.6}px Arial`;
+                    vizCtx.textAlign = 'center';
+                    vizCtx.textBaseline = 'middle';
+                    let icon = '✔';
+                    const items = { 
+                        arcane: ["♦️", "🔹", "🔸"], 
+                        cyberpunk: ["💿", "👁️", "〰️"], 
+                        noir: ["🔍", "🚬", "📜"],
+                        chef: ["🧂", "🔪", "🌶️"],
+                        arcade: ["❤️", "⭐", "💰"],
+                        ancient: ["🌾", "💧", "🏹"], 
+                        cosmic: ["🛰️", "🚀", "📡"], 
+                        jungle: ["🌸", "🌙", "🌿"]
+                    };
+                    icon = items[state.currentTheme][i] || '✔';
+                    vizCtx.fillText(icon, startX + i * (slotW + 10) + slotW / 2, startY + slotH / 2 + 5);
+                }
+            }
+        }
+    };
+    
+    // --- EVENT LISTENERS & INIT ---
+    const setupEventListeners = () => {
+        dom.themeSelector.addEventListener('click', (e) => { if (e.target.tagName==='BUTTON'){ state.currentTheme=e.target.dataset.theme; applyTheme(state.currentTheme); dom.themeSelector.querySelectorAll('.selector-btn').forEach(b=>b.classList.remove('selected')); e.target.classList.add('selected'); } });
+        dom.languageSelector.addEventListener('click', (e) => { 
+            if (e.target.tagName==='BUTTON'){
+                state.currentLanguage=e.target.dataset.lang;
+                dom.languageSelector.querySelectorAll('.selector-btn').forEach(b=>b.classList.remove('selected'));
+                e.target.classList.add('selected'); 
+                state.player.completedChallenges = [];
+                saveState();
+            } 
+        });
+        dom.startQuestBtn.addEventListener('click', () => { const n=dom.wizardNameInput.value.trim(); if (n) { state.player.name=n; state.player.completedChallenges=[]; saveState(); renderMap(); showView('map'); } else { alert('You must have a name or callsign!'); } });
+        dom.startOverBtn.addEventListener('click', handleStartOver);
+        dom.backToMapBtn.addEventListener('click', () => { renderMap(); showView('map'); });
+        dom.castSpellBtn.addEventListener('click', handleSpellCast);
+        dom.saveProgressBtn.addEventListener('click', handleSaveProgress);
+        dom.loadProgressBtn.addEventListener('click', handleLoadProgress);
+        dom.loadProgressInput.addEventListener('change', processLoadedFile);
+        dom.editUsernameIcon.addEventListener('click', handleEditUsername);
+    };
+    
+    const init = () => {
+        const hasSave = loadState();
+        applyTheme(state.currentTheme);
+        if (hasSave && state.player.name) {
+            renderMap();
+            showView('map');
+        } else {
+            document.querySelector(`[data-theme="${state.currentTheme}"]`).classList.add('selected');
+            document.querySelector(`[data-lang="${state.currentLanguage}"]`).classList.add('selected');
+            showView('welcome');
+        }
+        setupEventListeners();
+    };
+    init();
+});
+</script>
+</body>
+</html>
+
